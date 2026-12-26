@@ -60,7 +60,6 @@ button { display: block; width: 100%; padding: 14px; font-size: 1.1rem; font-wei
 .chart-tip .v small { font-size: .75em; color: #888; margin-right: 6px; }
 .chart-tip[hidden] { display: none; }
 .note { font-size: .78rem; color: #666; margin: 4px 0 0; }
-.paid-link a { color: #1f5fa8; }
 .chart-key { list-style: none; padding: 0; margin: 6px 0 0; font-size: .8rem; color: #555; }
 .chart-key li { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
 .chart-key i { flex: 0 0 24px; height: 10px; margin-top: 5px; }
@@ -168,7 +167,6 @@ details#result[hidden] { display: none; }
 [data-theme="dark"] .lead, [data-theme="dark"] label.sub, [data-theme="dark"] .chart-key, [data-theme="dark"] .notes, [data-theme="dark"] .mix-title, [data-theme="dark"] .mix-key { color: #b4b9c2; }
 [data-theme="dark"] h3 { color: #c9cdd4; }
 [data-theme="dark"] .hint, [data-theme="dark"] .note { color: #a3a9b3; }
-[data-theme="dark"] .paid-link a { color: #8fb6ee; }
 [data-theme="dark"] .st-body small.aside, [data-theme="dark"] .sens li small, [data-theme="dark"] .chart-tip .v small, [data-theme="dark"] .chart-tip .ref-row, [data-theme="dark"] .csv, [data-theme="dark"] .csv button { color: #8d939d; }
 [data-theme="dark"] .warn { color: #ff7b6b; }
 [data-theme="dark"] label, [data-theme="dark"] .stage, [data-theme="dark"] .inv { border-bottom-color: #343a43; }

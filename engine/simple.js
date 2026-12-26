@@ -1,6 +1,6 @@
 // 簡易検証：6つの入力だけで計算する。働く時期と退職後の2行の計画に置きかえ、DC・退職金・保険・株以外の資産は0
-import { defaultInputs } from './simulate.js?v=202612261229';
-import { parseNumber } from './parse.js?v=202612261229';
+import { defaultInputs } from './simulate.js?v=202612261339';
+import { parseNumber } from './parse.js?v=202612261339';
 
 export const SIMPLE_IDS = ['sAge', 'sAssets', 'sIncome', 'sLiving', 'sInvest', 'sWorkUntil'];
 

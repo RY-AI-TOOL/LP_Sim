@@ -1,5 +1,5 @@
 // 入力値の保存・呼び出し用：ブラウザに残した値を、画面に入れる前にきれいにする（壊れた物・知らない項目は捨てる）
-import { STAGE_TYPES } from './simulate.js?v=202612261229';
+import { STAGE_TYPES } from './simulate.js?v=202612261339';
 
 export const SAVE_KEY = 'shisan-simulation-v1';
 export const SLOTS = 3;
