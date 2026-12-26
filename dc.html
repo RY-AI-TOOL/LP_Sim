@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 入力した数字を外に送らないよう、外部との通信をブラウザに禁止させる -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action 'none'">
+<title>DC・退職金 受け取り方くらべ</title>
+<meta name="robots" content="noindex">
+<script src="theme.js?v=202612261944"></script>
+<link rel="stylesheet" href="dc/style.css?v=202612261944">
+</head>
+<body>
+<header>
+  <p class="back"><a href="index.html">← 資産運用シミュレーションへ</a></p>
+  <h1>DC・退職金 受け取り方くらべ</h1>
+  <ul class="lead">
+    <li>DC（企業型DC・iDeCo）の3つの受け取り方を、同じ条件で並べます。</li>
+    <li>入力はこの端末の中だけで計算します。どこにも送りません。「保存する」を押したときだけ、この端末に残します。</li>
+    <li>令和8年度（2026年度）の税制で計算します。</li>
+    <li class="warn">結果は目安です。投資や税金の助言ではありません。</li>
+  </ul>
+  <ul class="ways">
+    <li><i class="key lump"></i><b>一時金</b>：一度に全部を受け取る</li>
+    <li><i class="key annuity"></i><b>年金</b>：毎年少しずつ受け取る</li>
+    <li><i class="key mix"></i><b>併用</b>：一部を先に一度で、残りを毎年少しずつ受け取る</li>
+  </ul>
+</header>
+<main>
+<form id="form" novalidate>
+  <button type="button" class="sub" id="exampleBtn">入力例を入れる（架空の人の数字です）</button>
+  <button type="button" class="sub" id="resetBtn">入力をすべて消す</button>
+  <section class="card">
+    <h2>入力の保存・呼び出し</h2>
+    <div class="row">
+      <button type="button" class="sub" id="saveBtn">保存する</button>
+      <button type="button" class="sub" id="loadBtn">呼び出す</button>
+      <button type="button" class="sub" id="clearBtn">保存を消す</button>
+    </div>
+    <div id="slotRow" hidden>
+      <p class="hint" id="slotTitle"></p>
+      <div class="row">
+        <button type="button" class="sub" data-slot="1"></button>
+        <button type="button" class="sub" data-slot="2"></button>
+        <button type="button" class="sub" data-slot="3"></button>
+      </div>
+      <button type="button" class="sub" id="slotCancel">やめる</button>
+    </div>
+    <p class="hint" id="saveMsg" role="status">3つまで保存できます。同じ端末の同じブラウザでだけ呼び出せます。</p>
+  </section>
+  <section class="card">
+    <h2>あなたのこと</h2>
+    <label><span>今の年齢</span><input id="age" inputmode="numeric"><span>歳</span></label>
+    <label><span>退職する年齢<small>退職済みなら今の年齢</small></span><input id="retire" inputmode="numeric"><span>歳</span></label>
+    <label><span>退職までの年収（額面）<small>退職済みなら空欄</small></span><input id="income" inputmode="decimal"><span>万円/年</span></label>
+    <label><span>今の貯金・投資の合計<small>DCは入れない</small></span><input id="assets" inputmode="decimal"><span>万円</span></label>
+    <label><span>退職までの毎月の積立<small>空欄は0</small></span><input id="save" inputmode="decimal"><span>万円/月</span></label>
+    <label><span>退職後の毎月の生活費<small>年金から引かれる税金と保険料は入れない</small></span><input id="living" inputmode="decimal"><span>万円/月</span></label>
+  </section>
+  <section class="card">
+    <h2>公的年金</h2>
+    <label><span>65歳からもらう場合の見込み<small>税金を引く前の「年額」。ねんきん定期便などの額</small></span><input id="pension" inputmode="decimal"><span>万円/年</span></label>
+    <label><span>受け取りを始める年齢<small>60～75歳。早い・遅い分の増減は自動で計算</small></span><input id="penStart" inputmode="numeric"><span>歳</span></label>
+  </section>
+  <section class="card">
+    <h2>DC（企業型DC・iDeCo）</h2>
+    <label><span>今の残高</span><input id="dc" inputmode="decimal"><span>万円</span></label>
+    <label><span>毎月の掛金（会社の分も合わせて）<small>退職か受け取りまで続く。払っていなければ空欄</small></span><input id="dcMonthly" inputmode="decimal"><span>万円/月</span></label>
+    <label><span>加入年数（今まで）<small>掛金を払った年数。1年未満は切り上げ</small></span><input id="dcYears" inputmode="numeric"><span>年</span></label>
+    <label><span>受け取りを始める年齢<small>60～75歳</small></span><input id="dcStart" inputmode="numeric"><span>歳</span></label>
+    <label><span>年金で受け取る年数<small>5～20年</small></span><input id="annYears" inputmode="numeric"><span>年</span></label>
+  </section>
+  <section class="card">
+    <h2>退職金</h2>
+    <label><span>退職金の見込み<small>なければ空欄。一時金で受け取る額</small></span><input id="sev" inputmode="decimal"><span>万円</span></label>
+    <label><span>勤続年数（今まで）<small>1年未満は切り上げ</small></span><input id="sevYears" inputmode="numeric"><span>年</span></label>
+    <label><span>そのうち、DCの掛金を払っていた年数<small>空欄なら、DCの加入年数と勤続年数の短い方</small></span><input id="overlap" inputmode="numeric"><span>年</span></label>
+  </section>
+  <details class="card">
+    <summary>計算の前提を変える（そのままでも計算できます）</summary>
+    <label><span>利回り（物価を引く前）<small>貯金・投資とDCの両方に使う仮の値</small></span><input id="yield" inputmode="decimal" value="5"><span>%</span></label>
+    <label><span>物価の上がり方</span><input id="infl" inputmode="decimal" value="2"><span>%</span></label>
+  </details>
+  <ul class="errors" id="errors" role="alert" hidden></ul>
+  <button type="submit" id="run">くらべる</button>
+</form>
+
+<p class="stale-note" id="staleNote" hidden>入力が変わりました。もう一度「くらべる」を押してください。</p>
+<div id="result" hidden>
+  <ul class="notices" id="notices" hidden></ul>
+  <section class="card">
+    <h2 id="title"></h2>
+    <div class="scroll"><table id="summary"></table></div>
+    <p class="diff" id="diff"></p>
+    <p class="hint" id="mixNote"></p>
+    <ul class="hint">
+      <li>税金と保険料：DCと退職金を受け取ることで増える分の合計（値動きなしの場合）。</li>
+      <li>手取りの合計：年金は、受け取り終わるまでDCの中で増える分も入るので、大きめに出ます。</li>
+      <li>100歳まで持つ：1,000通りの値動きのうち、一度もお金が尽きなかった割合。3つとも同じ値動きです。数ポイントの差は、前提が変わると入れ替わることがあります。</li>
+      <li>90歳のお金：1,000通りの真ん中。受け取ったお金をその後も運用した結果まで入ります。</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>受け取りを始める年齢をずらすと</h2>
+    <p class="hint">税金と保険料（万円）。遅くするほどDCの中で増えるので、その分の税金も入ります。</p>
+    <ul class="legend"><li><i class="key lump"></i>一時金</li><li><i class="key annuity"></i>年金</li><li><i class="key mix"></i>併用</li></ul>
+    <svg id="chart" viewBox="0 0 340 170" role="img" aria-label="受け取りを始める年齢ごとの税金と保険料の棒グラフ。同じ数字が下の表にあります"></svg>
+    <details><summary>1歳ごとの数字を見る</summary><div class="scroll"><table id="shift"></table></div></details>
+  </section>
+  <section class="card">
+    <details id="yearsBox"><summary>年ごとの内訳を見る（値動きなしの場合）</summary>
+      <div class="tabs" id="tabs"></div>
+      <p class="hint">万円・今の物価。税金と保険料には、公的年金にかかる分も入っています。</p>
+      <div class="years"><table id="years"></table></div>
+    </details>
+  </section>
+</div>
+
+<details class="card notes">
+  <summary>計算の前提と、入っていないもの</summary>
+  <ul>
+    <li>金額はすべて今の物価です。物価の分を引いた利回りで計算します。</li>
+    <li>一時金：退職所得として計算します。退職金とDCを同じ年に受け取ると合計し、近い年（退職金のあとDCは前年以前19年内、DCのあと退職金は前年以前9年内）だと、重なる年数の分の控除を減らします（国税庁 No.2732）。</li>
+    <li>年金：残高を残りの年数で割って、毎年受け取ります。公的年金と合わせて、所得税・住民税・国民健康保険料を計算します。</li>
+    <li>所得税の基礎控除は、令和8・9年分（所得489万円以下は104万円など）と、令和10年分以後（132万円以下は99万円、それより上は62万円）を使い分けます。</li>
+    <li>併用：退職所得控除の残りの枠までを一時金、あとを年金にします。併用できるか、年金の年数を選べるかは、加入先によって違います。</li>
+    <li>退職するまでは給料で暮らすとみなし、貯金は積立の分だけ増えます。</li>
+    <li>使い切らなかったDCの年金は、投資に回すとみなします。公的年金の余りは計算に入れません。</li>
+    <li>投資で増えた分には、売るときに20.315%の税金がかかるとみなします（NISAなし）。今ある貯金・投資の含み益は0とみなします。</li>
+    <li>値動きの大きさは年18%と仮定しています（株だけを持つ場合を想定）。</li>
+    <li>国民健康保険料は所得の10%、介護保険料は年7.5万円、75歳からの医療保険料は年8.6万円の仮の値です。実際は市区町村と所得で変わり、年金で受け取ると、介護・医療の保険料や窓口負担が増えることもあります。</li>
+    <li>公的年金は、将来の目減り（マクロ経済スライド）を厳しめに入れています。</li>
+    <li>DCの年金を受け取るたびにかかる手数料や、口座の管理料は入れていません。</li>
+    <li>入っていないもの：夫婦2人分、企業年金（DB）、障害・死亡の一時金、役員の退職金、勤続5年以下の退職金、給与所得控除と公的年金等控除の合計を280万円までにする令和9年分からの上限、配偶者控除・医療費控除など、自治体ごとの細かい違い。</li>
+    <li>実際に手続きする前に、加入先と税務署・税理士に確認してください。</li>
+  </ul>
+</details>
+</main>
+<footer>令和8年度の税制で計算（2026年12月版）。無断での再配布・転載を禁じます。</footer>
+<script type="module" src="dc/app.js?v=202612261944"></script>
+</body>
+</html>

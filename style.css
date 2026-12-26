@@ -211,3 +211,6 @@ details#result[hidden] { display: none; }
 .card > label { padding-left: 1em; }
 .card > label.sub { padding-left: calc(1em + 10px); }
 .card > .hint, .card > .estimate, .card > #stages { margin-left: 1em; }
+.to-dc { margin: 10px 0 0; font-size: .9rem; }
+.to-dc a { color: #3a6fb0; font-weight: 700; }
+[data-theme="dark"] .to-dc a { color: #8fb6ee; }

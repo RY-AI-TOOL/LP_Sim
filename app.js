@@ -1,10 +1,10 @@
-import { buildCsv } from './engine/csv.js?v=202612261354';
-import { defaultInputs, validate, runMonteCarlo, pensionParts, stageBreaks, STAGE_TYPES, isNonEmployee, bandAt, mixRows, yenText, defaultPeriods } from './engine/simulate.js?v=202612261354';
-import { pensionGross } from './engine/pension.js?v=202612261354';
-import { wageNet } from './engine/tax.js?v=202612261354';
-import { parseNumber } from './engine/parse.js?v=202612261354';
-import { cleanSaved, sameInput, FIELD_IDS, NEW_FIELDS, slotKey, NAME_MAX } from './engine/saved.js?v=202612261354';
-import { SIMPLE_IDS, validateSimple, simpleToInputs, simpleToForm, formToSimple } from './engine/simple.js?v=202612261354';
+import { buildCsv } from './engine/csv.js?v=202612261944';
+import { defaultInputs, validate, runMonteCarlo, pensionParts, stageBreaks, STAGE_TYPES, isNonEmployee, bandAt, mixRows, yenText, defaultPeriods } from './engine/simulate.js?v=202612261944';
+import { pensionGross } from './engine/pension.js?v=202612261944';
+import { wageNet } from './engine/tax.js?v=202612261944';
+import { parseNumber } from './engine/parse.js?v=202612261944';
+import { cleanSaved, sameInput, FIELD_IDS, NEW_FIELDS, slotKey, NAME_MAX } from './engine/saved.js?v=202612261944';
+import { SIMPLE_IDS, validateSimple, simpleToInputs, simpleToForm, formToSimple } from './engine/simple.js?v=202612261944';
 
 const $ = (id) => document.getElementById(id);
 const num = (id) => parseNumber($(id).value) ?? NaN;
