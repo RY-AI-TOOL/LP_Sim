@@ -1,0 +1,215 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f5f7; color: #222; line-height: 1.5; }
+header { padding: 16px 16px 4px; max-width: 560px; margin: 0 auto; }
+h1 { margin: 0 0 4px; font-size: 1.4rem; }
+.lead { margin: 0; padding-left: 1.2em; font-size: .9rem; color: #555; }
+.lead li { margin: 2px 0; }
+.warn { color: #c0392b; font-weight: 700; }
+main { padding: 8px 12px 32px; max-width: 560px; margin: 0 auto; }
+.card { background: #fff; border-radius: 12px; padding: 12px 14px; margin: 12px 0; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+h2 { font-size: 1.05rem; margin: 2px 0 8px; }
+h3 { font-size: .95rem; margin: 14px 0 6px; color: #444; }
+label { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; font-size: .92rem; border-bottom: 1px solid #eee; }
+label.sub { padding-left: 10px; color: #555; }
+label span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+label span.lt { display: block; white-space: normal; }
+/* 行の文字を長押ししても選択（青く反転）されないようにする。入力欄の中は今までどおり */
+label { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+label input { user-select: text; -webkit-user-select: text; }
+/* 入力の箱を縦一列にそろえる：単位（歳・万円・万円/月・%）の幅を固定 */
+label > span:last-child { display: grid; grid-template-columns: 4.8em 4.2em; align-items: center; gap: 4px; flex-shrink: 0; }
+.ref { display: block; font-size: .75rem; color: #3a6fb0; }
+input, select { width: 4.8em; padding: 6px 8px; font-size: 1rem; text-align: right; border: 1px solid #bbb; border-radius: 6px; }
+select { width: auto; text-align: left; }
+#penStart, #dcStart { width: 4.8em; padding: 6px 4px; }
+.stage { padding: 8px 0; border-bottom: 1px solid #eee; }
+.st-head { display: flex; align-items: center; gap: 8px; }
+.st-head b { font-size: 1.05rem; }
+.st-head select { flex: 1; }
+.st-body { margin-top: 4px; font-size: .92rem; }
+.st-body i { font-style: normal; }
+.st-body span[hidden] { display: none; }
+.st-take { margin: 4px 0 0; font-size: .8rem; color: #2e6b3f; }
+/* 1項目1行：項目名｜入力欄｜単位。入力欄の位置はほかの欄（4.8em＋4.2em）とそろえる */
+.st-body > span { display: grid; grid-template-columns: 1fr 4.8em 4.2em; align-items: center; gap: 4px; padding: 5px 0; border-bottom: 1px dashed #eee; }
+.st-body input { width: 4.8em; }
+.st-next { margin: 4px 0 0; font-size: .78rem; color: #3a6fb0; }
+button.del { display: inline-block; width: auto; margin: 0; padding: 4px 10px; font-size: .9rem; color: #b3261e; background: #fdecea; border-radius: 6px; }
+button.add { margin: 10px 0 0; padding: 10px; font-size: .95rem; color: #3a6fb0; background: #eef3fa; }
+button:disabled { opacity: .4; }
+input::placeholder { font-size: .7rem; }
+.hint { margin: 2px 0 6px; font-size: .78rem; color: #666; }
+.pen-hint { padding-left: 1.2em; }
+.pen-hint li { margin: 2px 0; }
+.estimate { margin: 8px 0 0; font-size: .9rem; color: #3a6fb0; }
+button { display: block; width: 100%; padding: 14px; font-size: 1.1rem; font-weight: 700; color: #fff; background: #3a6fb0; border: 0; border-radius: 10px; margin: 8px 0; }
+.errors { background: #fdecea; color: #b3261e; border-radius: 8px; padding: 10px 10px 10px 28px; margin: 8px 0; font-size: .9rem; }
+.bar { display: flex; height: 30px; border-radius: 8px; overflow: hidden; background: #eee; }
+.bar div { display: flex; align-items: center; justify-content: center; color: #fff; font-size: .75rem; font-weight: 700; overflow: hidden; white-space: nowrap; }
+.up { background: #2e8b57; } .flat { background: #3a6fb0; } .down { background: #d4a017; } .depleted { background: #c0392b; }
+.legend { list-style: none; padding: 0; margin: 10px 0; }
+.legend li { display: flex; justify-content: space-between; padding: 3px 0; font-size: .95rem; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.worst { font-weight: 700; margin: 6px 0; }
+.after-pension { margin: 6px 0; padding: 8px 10px; background: #eef6f0; border-radius: 6px; }
+#chart { width: 100%; height: auto; display: block; }
+#chart, #spendMix { touch-action: pan-y; cursor: crosshair; }
+.chart-tip { display: grid; grid-template-columns: max-content max-content 1fr; width: 100%; box-sizing: border-box; gap: 2px 4px; margin: 6px 0; padding: 8px 10px; background: #eef3fa; border-radius: 6px; font-size: .85rem; }
+.chart-tip b { grid-column: 1 / -1; }
+.chart-tip .v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart-tip .v small { font-size: .75em; color: #888; margin-right: 6px; }
+.chart-tip[hidden] { display: none; }
+.note { font-size: .78rem; color: #666; margin: 4px 0 0; }
+.paid-link a { color: #1f5fa8; }
+.chart-key { list-style: none; padding: 0; margin: 6px 0 0; font-size: .8rem; color: #555; }
+.chart-key li { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
+.chart-key i { flex: 0 0 24px; height: 10px; margin-top: 5px; }
+.chart-key i.key-line { height: 0; margin-top: 9px; border-top: 3px solid #3a6fb0; }
+.chart-key i.key-band { background: rgba(58, 111, 176, .2); }
+.chart-key i.key-band2 { background: rgba(58, 111, 176, .4); }
+.chart-key i.key-dash { height: 0; margin-top: 9px; border-top: 2px dashed #888; }
+.notes { font-size: .8rem; color: #555; padding: 0 4px; }
+.notes summary { font-size: .9rem; font-weight: bold; cursor: pointer; padding: 6px 0; }
+.notes ul { padding-left: 18px; }
+/* これからの投資の行：① [40]～[59]歳 [3]万円/月 投資 [×] */
+.inv { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 0; border-bottom: 1px solid #eee; font-size: .92rem; }
+.inv b { font-size: 1.05rem; }
+.inv span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.inv input { width: 3.4em; }
+.inv .monthly { width: 4.2em; }
+.inv .del { margin-left: auto; }
+/* 時期の行：余り／不足の1行 */
+.st-flow { margin: 2px 0 0; font-size: .8rem; color: #2e6b3f; }
+.st-flow.short { color: #b3261e; }
+.until-fixed b { text-align: right; padding-right: 9px; }
+.chart-tip b.sub { margin-top: 6px; }
+.st-body .method, .st-body .pay { grid-column: 2 / 4; width: 100%; font-size: .9rem; padding: 6px 4px; }
+.st-body small.aside { font-size: .7rem; color: #777; }
+/* 保存・呼び出しのボタン、未入力の欄の色 */
+.save-row { display: flex; gap: 8px; }
+.save-row button { margin: 0; flex: 1; }
+input.empty { background: #fff3cd; border-color: #e0a800; }
+
+.csv { margin: 18px 4px 28px; font-size: .7rem; color: #888; }
+.csv button { all: unset; cursor: pointer; text-decoration: underline; color: #888; }
+
+.sens { list-style: none; padding: 0; margin: 4px 0 0; font-size: .75rem; }
+.sens li { margin: 4px 0; padding: 4px 8px; background: #eef3fa; border-radius: 6px; cursor: pointer; }
+.sens li.sel { outline: 3.5px solid #2b5797; outline-offset: -1px; } /* 選択中の利回り。青線を太く */
+.sens b { display: block; }
+.sens span { display: block; font-variant-numeric: tabular-nums; }
+.st-until-note { margin: 4px 0 0; font-size: .8rem; }
+.st-until-note[hidden] { display: none; }
+#slotRow { margin-top: 6px; }
+.save-row button:disabled { opacity: .45; }
+#slotRow button[data-slot] { white-space: pre-line; }
+.tip-area { display: grid; grid-template-columns: 1fr 1fr; /* 左の枠と右のボタンを同じ幅に（金額と項目名が離れすぎないように） */ grid-template-areas: "th sh" "tm sb"; gap: 0 8px; align-items: start; }
+.tip-head { grid-area: th; } .sens-head { grid-area: sh; } .tip-main { grid-area: tm; } .sens-box { grid-area: sb; }
+.tip-head[hidden] { display: none; }
+/* 左の枠と右のボタンの列を同じ高さに伸ばす。上端は .sens の上の余白 4px にそろえ、下端は余白なし */
+.tip-main, .sens-box { align-self: stretch; display: flex; flex-direction: column; }
+.tip-area .chart-tip { margin: 4px 0 0; flex: 1; }
+.tip-area .sens { flex: 1; display: flex; flex-direction: column; }
+.tip-area .sens li { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+.tip-area .sens li:last-child { margin-bottom: 0; }
+/* 縦幅を詰める：ボタンの上下の余白とボタンどうしの間、枠の上下の余白を小さくする */
+.tip-area .sens li { padding: 0 2px; margin: 3px 0; line-height: 1.2; min-height: 0; } /* ボタン5つでも左の枠より高くならないよう、上下の余白は0（高さは左の枠に合わせて伸びる） */
+.tip-area .sens li:first-child { margin-top: 0; }
+.tip-area .sens li:last-child { margin-bottom: 0; }
+.tip-area .chart-tip { padding: 6px 10px; gap: 1px 4px; }
+.area-head h4 { margin: 0 0 2px; font-size: .75rem; }
+.area-head .hint { font-size: .7rem; margin: 0; }
+@media (max-width: 340px) { .tip-area { grid-template-columns: 1fr; grid-template-areas: "th" "tm" "sh" "sb"; } }
+.sens li { text-align: center; font-size: .9rem; padding: 8px 6px; }
+.sens li small { font-size: .65rem; color: #999; }
+.sens li { padding: 12px 4px; margin: 6px 0; }
+.sens li:first-child { margin-top: 0; }
+.sens li { font-size: .8rem; padding: 10px 2px; }
+.sens li.wait { opacity: .4; }
+.chart-tip .ref-row { font-size: .72rem; color: #888; }
+
+/* タップで開く枠（株以外の資産・保険・DC・iDeCo） */
+details.fold > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary h2 { margin: 0; }
+details.fold > summary .fold-hint { font-size: .75rem; color: #3a6fb0; white-space: nowrap; }
+details.fold > summary .fold-hint::after { content: ' ▼'; }
+details.fold[open] > summary { margin-bottom: 8px; }
+details.fold[open] > summary .fold-hint { font-size: 0; }
+details.fold[open] > summary .fold-hint::after { content: '▲ 閉じる'; font-size: .75rem; }
+.chart-tip .med { color: #1f4f8a; font-weight: 900; font-size: 1.08em; -webkit-text-stroke: .4px currentColor; } /* タップ表示の「中央値」。太字に縁取りを足して、さらに太く見せる */
+
+/* 毎月使えるお金の内訳（資産のグラフの下の低い棒グラフ） */
+.worst[hidden] { display: none; }
+.mix-title { margin: 6px 0 0; font-size: .8rem; color: #555; }
+#spendMix { width: 100%; height: auto; display: block; }
+.mix-key { list-style: none; padding: 0; margin: 2px 0 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; font-size: .72rem; color: #555; }
+.mix-key li { display: flex; align-items: center; gap: 4px; }
+.mix-key i { display: inline-block; width: 10px; height: 10px; }
+.mix-key i.mix-income { background: #b4b4b4; }
+.mix-key i.mix-pension { background: #b9dca4; }
+.mix-key i.mix-cash { background: #e8cfa0; }
+.mix-key i.mix-lump { background: #ffe08a; }
+.mix-key i.mix-own { background: #9bb7dc; }
+
+/* 結果の枠は、結果を出すまで隠す（details にも hidden を効かせる） */
+details#result[hidden] { display: none; }
+
+/* 明るい画面・黒い画面の切り替えボタン（見出しの右） */
+@media (max-width: 380px) { h1 { font-size: 1.15rem; } }
+@media (max-width: 340px) { h1 { font-size: 1rem; } } /* 狭いスマホでは見出しを少し小さくして、右のボタンと1行に収める */
+.head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#themeBtn { width: auto; flex-shrink: 0; white-space: nowrap; margin: 0; padding: 6px 10px; font-size: .78rem; font-weight: 700; color: #3a6fb0; background: #eef3fa; border-radius: 8px; }
+
+/* 黒い画面：色だけを置き換える（グラフの文字や線の色は、SVGの属性の色をCSSで上書きする） */
+[data-theme="dark"] { color-scheme: dark; }
+[data-theme="dark"] body { background: #15181d; color: #e4e6ea; }
+[data-theme="dark"] .card { background: #1f242b; box-shadow: none; }
+[data-theme="dark"] .lead, [data-theme="dark"] label.sub, [data-theme="dark"] .chart-key, [data-theme="dark"] .notes, [data-theme="dark"] .mix-title, [data-theme="dark"] .mix-key { color: #b4b9c2; }
+[data-theme="dark"] h3 { color: #c9cdd4; }
+[data-theme="dark"] .hint, [data-theme="dark"] .note { color: #a3a9b3; }
+[data-theme="dark"] .paid-link a { color: #8fb6ee; }
+[data-theme="dark"] .st-body small.aside, [data-theme="dark"] .sens li small, [data-theme="dark"] .chart-tip .v small, [data-theme="dark"] .chart-tip .ref-row, [data-theme="dark"] .csv, [data-theme="dark"] .csv button { color: #8d939d; }
+[data-theme="dark"] .warn { color: #ff7b6b; }
+[data-theme="dark"] label, [data-theme="dark"] .stage, [data-theme="dark"] .inv { border-bottom-color: #343a43; }
+[data-theme="dark"] .st-body > span { border-bottom-color: #2c3139; }
+[data-theme="dark"] input, [data-theme="dark"] select { background: #2a3038; color: #e4e6ea; border-color: #4d5560; }
+[data-theme="dark"] input.empty { background: #4a3d0c; border-color: #e0a800; }
+[data-theme="dark"] .ref, [data-theme="dark"] .st-next, [data-theme="dark"] .estimate, [data-theme="dark"] details.fold > summary .fold-hint { color: #8fb6ee; }
+[data-theme="dark"] .st-take, [data-theme="dark"] .st-flow { color: #7fcf95; }
+[data-theme="dark"] .st-flow.short { color: #ff8a80; }
+[data-theme="dark"] button.add, [data-theme="dark"] #themeBtn { color: #a9c8f2; background: #26364b; }
+[data-theme="dark"] button.del { color: #ff8a80; background: #3d2323; }
+[data-theme="dark"] .errors { background: #3d2323; color: #ff8a80; }
+[data-theme="dark"] .bar { background: #343a43; }
+[data-theme="dark"] .after-pension { background: #1f3326; }
+[data-theme="dark"] .chart-tip, [data-theme="dark"] .sens li { background: #26364b; }
+[data-theme="dark"] .chart-tip .med { color: #a9c8f2; }
+[data-theme="dark"] .sens li.sel { outline-color: #8fb6ee; }
+[data-theme="dark"] .chart-key i.key-line { border-top-color: #6fa0e0; }
+[data-theme="dark"] .chart-key i.key-band { background: rgba(111, 160, 224, .25); }
+[data-theme="dark"] .chart-key i.key-band2 { background: rgba(111, 160, 224, .45); }
+[data-theme="dark"] svg [fill="#666"] { fill: #a3a9b3; }
+[data-theme="dark"] svg [fill="#b4b4b4"] { fill: #e6e8eb; }
+[data-theme="dark"] .mix-key i.mix-income { background: #e6e8eb; }
+[data-theme="dark"] svg [stroke="#e3e3e3"] { stroke: #343a43; }
+[data-theme="dark"] svg [stroke="#fff"] { stroke: #1f242b; } /* グラフの金額の文字の縁取り（背景と同じ色） */
+[data-theme="dark"] svg [fill="#1f4f8a"] { fill: #a9c8f2; }
+[data-theme="dark"] svg [stroke="#1f4f8a"] { stroke: #a9c8f2; }
+[data-theme="dark"] svg [fill="#3a6fb0"] { fill: #6fa0e0; }
+[data-theme="dark"] svg [stroke="#3a6fb0"] { stroke: #6fa0e0; }
+
+/* 簡易検証／詳細検証の切り替え（data-mode は theme.js が CSS より先に入れる） */
+[data-mode="simple"] .detail-only { display: none !important; }
+[data-mode="detail"] .simple-only { display: none !important; }
+.mode-switch { display: flex; margin: 8px 0 0; border: 1px solid #3a6fb0; border-radius: 8px; overflow: hidden; }
+.mode-switch button { flex: 1; margin: 0; border: 0; border-radius: 0; padding: 8px 0; font-size: .9rem; font-weight: 700; color: #3a6fb0; background: #fff; }
+.mode-switch button[aria-pressed="true"] { color: #fff; background: #3a6fb0; }
+[data-theme="dark"] .mode-switch { border-color: #6fa0e0; }
+[data-theme="dark"] .mode-switch button { color: #a9c8f2; background: #1f242b; }
+[data-theme="dark"] .mode-switch button[aria-pressed="true"] { color: #15181d; background: #6fa0e0; }
+
+/* 見出し（h2・h3）の下の欄・説明・時期の計画は1文字分右へ下げる（全部の枠で同じ） */
+.card > label { padding-left: 1em; }
+.card > label.sub { padding-left: calc(1em + 10px); }
+.card > .hint, .card > .estimate, .card > #stages { margin-left: 1em; }

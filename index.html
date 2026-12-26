@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 入力した数字を外に送らないよう、外部との通信をブラウザに禁止させる -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>LP_Sim</title>
+<script src="theme.js?v=202612261229"></script>
+<link rel="stylesheet" href="style.css?v=202612261229">
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <h1>資産運用シミュレーション</h1>
+    <button type="button" id="themeBtn" aria-pressed="false">🌙 ダークモード</button>
+  </div>
+  <ul class="lead">
+    <li>お金が100歳まで持つかを1,000通りの値動きで試します。</li>
+    <li>入力はどこにも送りません（保存はこの端末の中だけ）。</li>
+    <li class="warn">結果は参考です。</li>
+    <li class="warn">無断転載を禁じます。</li>
+    <li class="warn">投資や税金の助言ではありません。</li>
+  </ul>
+  <div class="mode-switch">
+    <button type="button" id="modeSimple">簡易検証</button>
+    <button type="button" id="modeDetail">詳細検証</button>
+  </div>
+</header>
+
+<main>
+<form id="form" novalidate>
+  <section class="card simple-only" id="simpleCard">
+    <h2>かんたん入力</h2>
+    <label>今の年齢<span><input id="sAge" inputmode="numeric">歳</span></label>
+    <label>今の貯金・投資の合計<span><input id="sAssets" inputmode="decimal">万円</span></label>
+    <label>年収（額面）<span><input id="sIncome" inputmode="decimal">万円/年</span></label>
+    <label>毎月の生活費<span><input id="sLiving" inputmode="decimal">万円/月</span></label>
+    <label>毎月の投資信託の積立<span><input id="sInvest" inputmode="decimal">万円/月</span></label>
+    <label>何歳まで働く<span><input id="sWorkUntil" inputmode="numeric">歳</span></label>
+    <p class="hint">年金は22歳から働いた見込みで、65歳から受け取ります。DC・退職金は含めません。</p>
+  </section>
+  <details class="card fold detail-only" id="saveCard" open>
+    <summary><h2>入力値の保存・呼び出し</h2><span class="fold-hint">タップで開く</span></summary>
+    <div class="save-row">
+      <button type="button" id="saveBtn" class="add">保存する</button>
+      <button type="button" id="loadBtn" class="add">呼び出す</button>
+      <button type="button" id="clearBtn" class="add">保存を消す</button>
+    </div>
+    <div id="slotRow" hidden>
+      <p class="hint" id="slotTitle"></p>
+      <div class="save-row">
+        <button type="button" class="add" data-slot="1"></button>
+        <button type="button" class="add" data-slot="2"></button>
+        <button type="button" class="add" data-slot="3"></button>
+      </div>
+      <button type="button" id="slotCancel" class="add">やめる</button>
+    </div>
+    <p class="hint" id="saveMsg">3件まで保存できます。黄色い欄は未入力です。</p>
+  </details>
+
+  <details class="card fold detail-only" open>
+    <summary><h2>今の年齢と資産</h2><span class="fold-hint">タップで開く</span></summary>
+    <label>今の年齢<span><input id="age" inputmode="numeric">歳</span></label>
+    <h3>今持っている金額（空欄は0）</h3>
+    <label>株・投資信託<span><input id="assets" inputmode="decimal">万円</span></label>
+    <label>債券<span><input id="bondAmt" inputmode="decimal">万円</span></label>
+    <label><span class="lt">現金・預金<small class="ref">取り崩しで先に使います（金利0%）</small></span><span><input id="cash" inputmode="decimal">万円</span></label>
+    <p class="hint">ゴールド・暗号資産は下の「それ以外の資産・保険商品」へ</p>
+    <p class="hint" id="mix"></p>
+    <h3>守りの債券の取り入れ予定</h3>
+    <label><span class="lt">割合<small class="ref">参考値 20%。債券にする割合</small></span><span><input id="bondShare" inputmode="decimal">%</span></label>
+    <label><span class="lt">入れ始める年齢<small class="ref">参考：取り崩しを始める直前</small></span><span><input id="bondStart" inputmode="numeric">歳</span></label>
+  </details>
+
+  <details class="card fold detail-only" open>
+    <summary><h2>これからの時期ごとの計画</h2><span class="fold-hint">タップで開く</span></summary>
+    <p class="hint">1行＝1つの時期。最後の時期は100歳まで。「～X歳まで」はX歳を含みます。</p>
+    <ul class="hint pen-hint">
+      <li>年収：額面（税・保険料を引く前）</li>
+      <li>定額法：毎月決まった額を使う／定率法：資産の○%（参考値4%）を目標に、足りない分だけ取り崩す</li>
+      <li>使う額：税引き後の月額。年金にかかる保険料は自動で引くので入れない</li>
+      <li>投資：手取りの余りから。投資しない余りは計算に入れません</li>
+    </ul>
+    <div id="stages"></div>
+    <button type="button" id="addStage" class="add">＋ 時期を足す</button>
+  </details>
+
+  <details class="card fold detail-only" open>
+    <summary><h2>年金の見込み</h2><span class="fold-hint">タップで開く</span></summary>
+    <label>会社員のときの平均年収<span><input id="income" inputmode="decimal">万円/年</span></label>
+    <label>会社員の年数（今まで＋これから）<span><input id="years" inputmode="decimal">年</span></label>
+    <label>受け取り開始<span><select id="penStart"><option value="60">60歳</option><option value="65">65歳</option><option value="70">70歳</option><option value="75">75歳</option></select></span></label>
+    <ul class="hint pen-hint">
+      <li>60歳：24%減（一生続き、取り消せません）</li>
+      <li>65歳：基準</li>
+      <li>70歳：42%増</li>
+      <li>75歳：84%増（それまでの生活費が必要）</li>
+    </ul>
+    <p class="estimate" id="estimate"></p>
+  </details>
+
+  <details class="card fold detail-only">
+    <summary><h2>DC・iDeCo</h2><span class="fold-hint">タップで開く</span></summary>
+    <label>今の残高<span><input id="dcBal" inputmode="decimal">万円</span></label>
+    <label>毎月の掛金（会社分と自分の分の合計）<span><input id="dcMonthly" inputmode="decimal">万円/月</span></label>
+    <label><span class="lt">うち自分で払う分（iDeCo・マッチング拠出）<small class="ref">手取りから引き、節税分も計算します</small></span><span><input id="dcSelf" inputmode="decimal">万円/月</span></label>
+    <label>掛金を払うのは何歳まで（空欄：会社員の間）<span><input id="dcPayUntil" inputmode="numeric">歳</span></label>
+    <label><span class="lt">想定利回り（物価を引く前）<small class="ref">DCの中の商品に合わせて（株100%なら7%）</small></span><span><input id="dcYield" inputmode="decimal">%</span></label>
+    <label><span class="lt">加入年数（今まで＋これから）<small class="ref">受け取るときの税金の計算用。だいたいでOK</small></span><span><input id="dcYears" inputmode="decimal">年</span></label>
+    <label>受け取り開始（全額一時金）<span><select id="dcStart"><option value="60">60歳</option><option value="65">65歳</option><option value="70">70歳</option><option value="75">75歳</option></select></span></label>
+    <p class="note paid-link">ここではDCを一時金で受け取る前提です。年金や併用との税金の違いは、<a href="https://okane-kotae.booth.pm/items/9519842" target="_blank" rel="noopener noreferrer">有料版（1,480円）</a>で比べられます。</p>
+  </details>
+
+  <details class="card fold detail-only" open>
+    <summary><h2>退職金（会社員を終えた年に受け取る）</h2><span class="fold-hint">タップで開く</span></summary>
+    <label>金額<span><input id="sevAmount" inputmode="decimal">万円</span></label>
+    <label>勤続年数（辞める時点の見込み）<span><input id="sevYears" inputmode="decimal">年</span></label>
+  </details>
+
+  <details class="card fold detail-only">
+    <summary><h2>それ以外の資産・保険商品</h2><span class="fold-hint">タップで開く</span></summary>
+    <label>ゴールド<span><input id="gold" inputmode="decimal">万円</span></label>
+    <label>暗号資産<span><input id="crypto" inputmode="decimal">万円</span></label>
+    <h3>保険（貯蓄型・個人年金）</h3>
+    <p class="hint">3つまで。金額は契約の額（税引き後）。払っている保険料は「使う額」に含めてください。</p>
+    <label>①受け取る年齢<span><input id="ins1Age" inputmode="numeric">歳</span></label>
+    <label class="sub">①受け取る金額<span><input id="ins1Amt" inputmode="decimal">万円</span></label>
+    <label>②受け取る年齢<span><input id="ins2Age" inputmode="numeric">歳</span></label>
+    <label class="sub">②受け取る金額<span><input id="ins2Amt" inputmode="decimal">万円</span></label>
+    <label>③受け取る年齢<span><input id="ins3Age" inputmode="numeric">歳</span></label>
+    <label class="sub">③受け取る金額<span><input id="ins3Amt" inputmode="decimal">万円</span></label>
+  </details>
+
+  <details class="card fold detail-only">
+    <summary><h2>利回りの前提</h2><span class="fold-hint">タップで開く</span></summary>
+    <label><span class="lt">株の利回り（物価を引く前）<small class="ref">参考値 7%（全世界株）</small></span><span><input id="stock" inputmode="decimal">%</span></label>
+    <label><span class="lt">債券の利回り（物価を引く前）<small class="ref">守りの債券も同じ。値動きなし</small></span><span><input id="bondYield" inputmode="decimal">%</span></label>
+    <label><span class="lt">ゴールドの利回り（物価を引く前）<small class="ref">初期値は物価と同じ（実質0%）</small></span><span><input id="goldYield" inputmode="decimal">%</span></label>
+    <label><span class="lt">暗号資産の利回り（物価を引く前）<small class="ref">初期値は物価と同じ（実質0%）</small></span><span><input id="cryptoYield" inputmode="decimal">%</span></label>
+    <label><span class="lt">想定インフレ率<small class="ref">参考値 2.0～2.5%</small></span><span><input id="infl" inputmode="decimal">%</span></label>
+  </details>
+
+  <ul class="errors" id="errors" hidden></ul>
+  <button type="submit" id="run">結果を見る</button>
+</form>
+
+<details class="card fold" id="result" open hidden>
+  <summary><h2>1,000通りの未来のうち</h2><span class="fold-hint">タップで開く</span></summary>
+  <div class="bar" id="bar"></div>
+  <ul class="legend" id="legend"></ul>
+  <p class="worst" id="worst"></p>
+  <p class="after-pension" id="afterPension" hidden></p>
+  <h3>資産の推移（今の物価・万円）</h3>
+  <svg id="chart" viewBox="0 0 340 230" role="img" aria-label="資産の推移のグラフ"></svg>
+  <h4 class="mix-title detail-only">毎月使えるお金の内訳（中央値の場合・万円/月）</h4>
+  <svg id="spendMix" class="detail-only" viewBox="0 0 340 96" role="img" aria-label="毎月使えるお金の内訳のグラフ"></svg>
+  <ul class="mix-key detail-only" id="spendMixKey"></ul>
+  <!-- 上の段：見出し（左右とも枠の外）。中の段：枠とボタン（左の枠と右のボタンの上端・下端をそろえる） -->
+  <div class="tip-area">
+    <div class="area-head tip-head" id="tipHead" hidden>
+      <h4 id="tipTitle"></h4>
+      <p class="hint">（税金を引いた後・今の物価）</p>
+    </div>
+    <div class="area-head sens-head">
+      <h4>株の利回りの変更</h4>
+      <p class="hint">タップして変更<br>(DC・iDeCoは変更無し)</p>
+    </div>
+    <div class="tip-main">
+      <p class="chart-tip" id="chartTip" hidden></p>
+    </div>
+    <div class="sens-box">
+      <ul class="sens" id="sens"></ul>
+    </div>
+  </div>
+  <ul class="chart-key detail-only">
+    <li><i class="key-line"></i><span>濃い青の線：中央値</span></li>
+    <li><i class="key-band"></i><span>薄い青の帯：8割がこの範囲に収まります。（良すぎる1割と悪すぎる1割を除いた範囲。）</span></li>
+    <li><i class="key-band2"></i><span>少し濃い青の帯：5割がこの範囲に収まります。</span></li>
+    <li><i class="key-dash"></i><span>点線：働き方が変わる年齢</span></li>
+  </ul>
+</details>
+
+<details class="notes">
+  <summary>計算の前提（タップで開く）</summary>
+  <ul>
+    <li>金額はすべて今の物価です。利回りは物価を引いた実質（利回り − インフレ率）で計算します。DC・iDeCoの残高もグラフの資産に含みます。</li>
+    <li>年の振れ幅は仮定の値です：株18%、債券0%、ゴールド15%（株と連動なし）、暗号資産60%（株と弱く連動）。参考：World Gold Council、CME Group。暴落が何年も続く場合は、実際より出にくいです。</li>
+    <li>売るときの税金は、利益の全部に20.315%（NISAなしの厳しめ）。ゴールド・暗号資産も同じ率で計算します（実際は総合課税）。</li>
+    <li>株以外の資産は毎年今の割合に戻します（売買の税金は入れません）。現金は取り崩しに先に使い、金利0%です。保険の受け取りは今の物価に割り引いて、その年に現金に足します。</li>
+    <li>年金：20～60歳はすべて加入した前提（基礎年金は令和8年度の満額 年84.73万円）。働きながらもらう年は在職老齢年金を反映し、税は給料と合わせて計算します。</li>
+    <li>手取り：2026年度の料率（健康保険は協会けんぽの全国平均）。住民税は翌年払い。傷病手当金は標準報酬月額の3分の2（税金なし、保険料はかかる）。</li>
+    <li>所得税の基礎控除：令和8・9年分（所得489万円以下は104万円、655万円以下は67万円、それより上は62万円）と、令和10年分以後（132万円以下は99万円、それより上は62万円）を使い分けます。</li>
+    <li>国民年金を免除すると、保険料が減る代わりに基礎年金が減ります（全額免除は8分の4、半額免除は8分の6）。納付猶予は入れていません。</li>
+    <li>国保などの保険料が空欄なら、目安（前の年の給与所得×10%＋均等割）を入れます。市区町村で違うので、分かれば入力してください。国保の料率10%、介護保険料 年7.5万円、後期高齢者医療 年8.6万円は仮の値です。</li>
+    <li>退職金とDC一時金は、同じ年なら控除を1回だけ使います。近い年（退職金→DCは19年以内、DC→退職金は9年以内）なら、重なる勤続期間の分の控除を引きます（国税庁）。</li>
+    <li>「増えていく」は、100歳の資産が会社員を終えた時（会社員の時期がなければ今）以上の場合です。</li>
+    <li>内訳の棒グラフは、毎月使えるお金がちょうど中央値になる1通りの内訳です。保険料・投資・使わない分は、給料 → 年金 → 取り崩しの順に差し引いています。</li>
+    <li>資産が尽きた後の「毎月使えるお金」は、手取りと年金だけで計算します。その後にDC・iDeCoや退職金を受け取ったら、そこからまた取り崩します（「途中で尽きる」には数えたままです）。</li>
+    <li>1人分の計算です。</li>
+  </ul>
+</details>
+</main>
+<footer class="csv"><button type="button" id="csvBtn">結果をCSV出力</button> <span id="csvMsg"></span></footer>
+<script type="module" src="app.js?v=202612261229"></script>
+</body>
+</html>
