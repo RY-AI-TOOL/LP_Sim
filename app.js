@@ -1,10 +1,10 @@
-import { buildCsv } from './engine/csv.js?v=202612261339';
-import { defaultInputs, validate, runMonteCarlo, pensionParts, stageBreaks, STAGE_TYPES, bandAt, mixRows, yenText, defaultPeriods } from './engine/simulate.js?v=202612261339';
-import { pensionGross } from './engine/pension.js?v=202612261339';
-import { wageNet, sickNet } from './engine/tax.js?v=202612261339';
-import { parseNumber } from './engine/parse.js?v=202612261339';
-import { cleanSaved, sameInput, FIELD_IDS, NEW_FIELDS, slotKey, NAME_MAX } from './engine/saved.js?v=202612261339';
-import { SIMPLE_IDS, validateSimple, simpleToInputs, simpleToForm, formToSimple } from './engine/simple.js?v=202612261339';
+import { buildCsv } from './engine/csv.js?v=202612261345';
+import { defaultInputs, validate, runMonteCarlo, pensionParts, stageBreaks, STAGE_TYPES, bandAt, mixRows, yenText, defaultPeriods } from './engine/simulate.js?v=202612261345';
+import { pensionGross } from './engine/pension.js?v=202612261345';
+import { wageNet } from './engine/tax.js?v=202612261345';
+import { parseNumber } from './engine/parse.js?v=202612261345';
+import { cleanSaved, sameInput, FIELD_IDS, NEW_FIELDS, slotKey, NAME_MAX } from './engine/saved.js?v=202612261345';
+import { SIMPLE_IDS, validateSimple, simpleToInputs, simpleToForm, formToSimple } from './engine/simple.js?v=202612261345';
 
 const $ = (id) => document.getElementById(id);
 const num = (id) => parseNumber($(id).value) ?? NaN;
@@ -14,9 +14,7 @@ const pct = (id) => num(id) / 100;
 // 時期の行（最大5つ）
 const NUM = ['①', '②', '③', '④', '⑤'];
 // 表示だけ短くする（中の値 'アルバイト・副業' は保存データとの互換のため変えない）
-const TYPE_LABEL = { '会社員': '会社員', 'アルバイト・副業': 'アルバイト', '傷病手当': '傷病手当', '無職': '無職' };
-// 種類ごとの金額の欄：会社員・アルバイトは年収（額面）、傷病手当は標準報酬月額
-const AMOUNT = (type) => (type === '傷病手当' ? ['標準報酬月額', '万円/月', 'std'] : ['年収（額面）', '万円/年', 'gross']);
+const TYPE_LABEL = { '会社員': '会社員', 'アルバイト・副業': 'アルバイト', '無職': '無職' };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const m1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
 
@@ -41,13 +39,12 @@ function addStageRow(s = { type: '会社員', until: '', method: 'amount', livin
     el('option', { value: '0', textContent: '全額免除' }));
   pay.value = String(s.pay ?? 1);
   method.addEventListener('change', showNext);
-  const [label, unit, key] = AMOUNT(s.type);
   const row = el('div', { className: 'stage' },
     el('div', { className: 'st-head' }, el('b'), type, del),
     el('div', { className: 'st-body' },
       el('span', { className: 'until-wrap' }, el('i', { className: 'until-label', textContent: '～何歳まで' }), el('input', { className: 'until', inputMode: 'numeric', value: s.until }), el('i', { textContent: '歳' })),
       el('span', { className: 'until-fixed' }, el('i', { className: 'until-label', textContent: '～何歳まで' }), el('b', { textContent: '100' }), el('i', { textContent: '歳' })),
-      el('span', { className: 'amt-wrap' }, el('i', { className: 'amt-label', textContent: label }), el('input', { className: 'amt', inputMode: 'decimal', value: s[key] ?? '' }), el('i', { className: 'amt-unit', textContent: unit })),
+      el('span', { className: 'amt-wrap' }, el('i', { textContent: '年収（額面）' }), el('input', { className: 'amt', inputMode: 'decimal', value: s.gross ?? '' }), el('i', { textContent: '万円/年' })),
       el('span', { className: 'method-wrap' }, el('i', {}, '取り崩し方', el('small', { className: 'aside', textContent: '（足りない分を資産から取り崩す）' })), method),
       el('span', { className: 'living-wrap' }, el('i', { textContent: '使う額' }), el('input', { className: 'living', inputMode: 'decimal', value: s.living ?? '' }), el('i', { textContent: '万円/月' })),
       el('span', { className: 'pay-wrap' }, el('i', {}, '国民年金の納付', el('small', { className: 'aside', textContent: '（60歳まで。免除すると年金が減る。定額法は保険料を「使う額」に含める）' })), pay),
@@ -57,13 +54,9 @@ function addStageRow(s = { type: '会社員', until: '', method: 'amount', livin
     el('p', { className: 'st-until-note warn', hidden: true }),
     el('p', { className: 'st-take' }),
     el('p', { className: 'st-flow' }),
-    el('p', { className: 'st-note hint', textContent: '標準報酬月額は休職前の月給（残業代・通勤手当込み）が目安。傷病手当金は通算1年6か月まで。' }),
     el('p', { className: 'st-next' }));
   type.addEventListener('change', () => {
-    const [l, u] = AMOUNT(type.value);
-    row.querySelector('.amt-label').textContent = l;
-    row.querySelector('.amt-unit').textContent = u;
-    row.querySelector('.amt').value = ''; // 単位が変わるので入れ直してもらう
+    row.querySelector('.amt').value = ''; // 働き方が変わると年収も変わるので、入れ直してもらう
     showNext();
   });
   del.addEventListener('click', () => { row.remove(); renumber(); });
@@ -133,17 +126,11 @@ function showNext() {
     r.querySelector('.amt-wrap').hidden = type === '無職';
     if (type === '無職') { take = '→ 収入なし（前の年の住民税は別に引きます）'; takeMonthly = 0; }
     else if (Number.isFinite(a) && a >= 0) {
-      if (type === '傷病手当') {
-        const x = sickNet(a, age);
-        takeMonthly = x.takeHome / 12;
-        take = `→ 傷病手当金 約${m1(x.benefit / 12)}万円/月 − 社会保険料 約${m1(x.social / 12)}万円/月 ＝ 手取り 約${m1(takeMonthly)}万円/月（前の年の住民税は別に引きます）`;
-      } else {
-        const now = parseNumber($('age').value);
-        const year = new Date().getFullYear() + (Number.isInteger(now) ? Math.max(0, age - now) : 0); // その時期が始まる年の基礎控除を使う
-        const x = wageNet(a, age, type, idecoNow(type, age), year);
-        takeMonthly = (x.takeHome - x.residentTax) / 12;
-        take = `→ 手取り 約${m1(takeMonthly)}万円/月（税金・社会保険料を引いた目安）`;
-      }
+      const now = parseNumber($('age').value);
+      const year = new Date().getFullYear() + (Number.isInteger(now) ? Math.max(0, age - now) : 0); // その時期が始まる年の基礎控除を使う
+      const x = wageNet(a, age, type, idecoNow(type, age), year);
+      takeMonthly = (x.takeHome - x.residentTax) / 12;
+      take = `→ 手取り 約${m1(takeMonthly)}万円/月（税金・社会保険料を引いた目安）`;
     }
     r.querySelector('.st-take').textContent = take;
     // 手取り − 使う額 − 投資 ＝ 余り（預金扱い）／不足（資産から取り崩し）
@@ -178,7 +165,6 @@ function showNext() {
     const fl = r.querySelector('.st-flow');
     fl.textContent = flow;
     fl.className = `st-flow ${flow.includes('不足') ? 'short' : ''}`;
-    r.querySelector('.st-note').hidden = type !== '傷病手当';
     r.querySelector('.st-next').textContent = !isLast && Number.isInteger(u) && u < 100 ? `→ ${u + 1}歳から${NUM[k + 1]}` : '';
     from = Number.isInteger(u) ? u + 1 : from;
   });
@@ -195,7 +181,7 @@ const readStages = () => {
       ? { type, until, method, rate: (parseNumber(r.querySelector('.rate').value) ?? NaN) / 100, ins: parseNumber(r.querySelector('.ins').value) ?? undefined, invest }
       : { type, until, method, living: parseNumber(r.querySelector('.living').value) ?? NaN, invest };
     s.pay = Number(r.querySelector('.pay').value);
-    if (type !== '無職') s[AMOUNT(type)[2]] = parseNumber(r.querySelector('.amt').value) ?? NaN;
+    if (type !== '無職') s.gross = parseNumber(r.querySelector('.amt').value) ?? NaN;
     return s;
   });
 };

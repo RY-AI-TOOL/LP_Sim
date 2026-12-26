@@ -34,8 +34,8 @@ export function buildCsv(res, inputs, now = new Date()) {
         line('暗号資産(万円)', h.crypto), line('暗号資産の利回り(%)', m.crypto == null ? '' : pct(m.crypto)),
         ...(inputs.insurance ?? []).map((r, k) => line(`保険${k + 1} 受け取る年齢・金額(万円)`, r.age, r.amount))];
     })(),
-    line('時期', '種類', '～何歳まで', '金額(会社員・アルバイト・副業は年収、傷病手当は標準報酬月額、万円)', '取り崩し方', '使う額(万円/月)', '取り崩し率(%)', '国保などの保険料(万円/月)', '国民年金の納付', '投資(万円/月)'),
-    ...inputs.stages.map((s, k) => line(k + 1, s.type, s.until, s.gross ?? s.std ?? s.net ?? '', s.method === 'rate' ? '定率法' : '定額法',
+    line('時期', '種類', '～何歳まで', '金額(会社員・アルバイト・副業は年収、万円)', '取り崩し方', '使う額(万円/月)', '取り崩し率(%)', '国保などの保険料(万円/月)', '国民年金の納付', '投資(万円/月)'),
+    ...inputs.stages.map((s, k) => line(k + 1, s.type, s.until, s.gross ?? s.net ?? '', s.method === 'rate' ? '定率法' : '定額法',
       s.method === 'rate' ? '' : s.living, s.method === 'rate' ? pct(s.rate) : '', s.ins ?? '', { 1: '全額納付', 0.5: '半額免除', 0: '全額免除' }[s.pay] ?? '', s.invest ?? 0)),
     '',
     line('■結果（1,000通りの値動き）'),

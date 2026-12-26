@@ -1,7 +1,7 @@
 // 資産の推移の計算（単位：万円、今の物価）。LP Sim の取り崩しシートと同じ順番で1年ずつ計算する。
-import { pensionNet, retirementLumpNet, retirementDeductionAfter, overlapYears, wageNet, sickNet, wageIncome, KOKUHO_RATE, kokuhoFlat, combinedExtraTax } from './tax.js?v=202612261339';
-import { pensionGross, pensionGrossParts, zaishokuKosei, estimatePension65, KISO_FULL_2026 } from './pension.js?v=202612261339';
-import { makeRng, normal } from './rng.js?v=202612261339';
+import { pensionNet, retirementLumpNet, retirementDeductionAfter, overlapYears, wageNet, wageIncome, KOKUHO_RATE, kokuhoFlat, combinedExtraTax } from './tax.js?v=202612261345';
+import { pensionGross, pensionGrossParts, zaishokuKosei, estimatePension65, KISO_FULL_2026 } from './pension.js?v=202612261345';
+import { makeRng, normal } from './rng.js?v=202612261345';
 
 export const SALE_TAX = 0.20315; // 売るときの税金（全部の利益に課税＝厳しめ）
 export const SIGMA_STOCK = 0.18; // 株100%の年の振れ幅（仮定）
@@ -89,10 +89,10 @@ export function stageAt(inputs, age) {
   return null;
 }
 
-// 会社員を終える年齢：最後の会社員（傷病手当で休職中も含む）の段階の次の年齢。なければ今の年齢
+// 会社員を終える年齢：最後の会社員の段階の次の年齢。なければ今の年齢
 export function employeeEndAge(inputs) {
   let end = inputs.currentAge;
-  for (const s of inputs.stages) if (s.type === '会社員' || s.type === '傷病手当') end = s.until + 1;
+  for (const s of inputs.stages) if (s.type === '会社員') end = s.until + 1;
   return end;
 }
 
@@ -111,7 +111,6 @@ const taxYear = (inputs, age) => (inputs.taxByYear ? inputs.startYear + age - in
 export function stageCash(stage, age, ideco = 0, year = null) {
   if (!stage || stage.type === '無職') return { cash: 0, resident: 0, wageIncome: 0 };
   if (stage.net != null) return { cash: stage.net * 12, resident: 0, wageIncome: 0 };
-  if (stage.type === '傷病手当') return { cash: sickNet(stage.std, age).takeHome, resident: 0, wageIncome: 0 };
   const w = wageNet(stage.gross, age, stage.type, ideco, year);
   return { cash: w.takeHome, resident: w.residentTax, wageIncome: wageIncome(stage.gross) };
 }
@@ -386,7 +385,7 @@ const LABELS = {
   'market.stock': '株の利回り', 'market.bondShare': '守りの債券比率', 'market.bond': '債券の利回り', 'market.inflation': '想定インフレ率',
 };
 
-export const STAGE_TYPES = ['会社員', 'アルバイト・副業', '傷病手当', '無職'];
+export const STAGE_TYPES = ['会社員', 'アルバイト・副業', '無職'];
 const NUM = ['①', '②', '③', '④', '⑤'];
 
 // 働き方の段階と、守りの債券を入れ始める年齢のチェック
@@ -410,7 +409,7 @@ function validateStages(inputs) {
     } else if (s.living !== undefined && (!Number.isFinite(s.living) || s.living < 0)) errs.push(`${n}の使う額を0以上の数字で入れてください`);
     if (s.invest !== undefined && (!Number.isFinite(s.invest) || s.invest < 0)) errs.push(`${n}の投資を0以上の数字で入れてください`);
     if (s.type === '無職' && s.net == null) return; // 無職は収入の欄なし
-    const [v, what] = s.net != null ? [s.net, '手取り'] : s.type === '傷病手当' ? [s.std, '標準報酬月額'] : [s.gross, '年収'];
+    const [v, what] = s.net != null ? [s.net, '手取り'] : [s.gross, '年収'];
     if (!Number.isFinite(v) || v < 0) errs.push(`${n}の${what}を0以上の数字で入れてください`);
   });
   if (st.length && st.every((s) => s.living !== undefined || s.method === 'rate') && st[st.length - 1].until !== 100) errs.push('最後の時期は100歳までにしてください');

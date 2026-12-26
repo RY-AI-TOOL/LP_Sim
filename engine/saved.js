@@ -1,5 +1,5 @@
 // 入力値の保存・呼び出し用：ブラウザに残した値を、画面に入れる前にきれいにする（壊れた物・知らない項目は捨てる）
-import { STAGE_TYPES } from './simulate.js?v=202612261339';
+import { STAGE_TYPES } from './simulate.js?v=202612261345';
 
 export const SAVE_KEY = 'shisan-simulation-v1';
 export const SLOTS = 3;
@@ -29,7 +29,9 @@ export function cleanSaved(raw) {
   const fields = {};
   for (const id of FIELD_IDS) if (id in raw.fields) fields[id] = num(raw.fields[id]);
   const stages = [];
-  for (const s of raw.stages) {
+  for (const r of raw.stages) {
+    // 12/26になくした「傷病手当」の時期は、会社員・年収は空欄にして呼び出す（前の保存を開けなくしないため）
+    const s = r && r.type === '傷病手当' ? { ...r, type: '会社員', amt: '' } : r;
     if (!s || !STAGE_TYPES.includes(s.type) || !['amount', 'rate'].includes(s.method)) return null;
     const c = { type: s.type, method: s.method };
     for (const k of STAGE_KEYS) c[k] = num(s[k]);

@@ -129,15 +129,6 @@ export function wageNet(gross, age, type, ideco = 0, year = null) {
   return { takeHome: gross - social - incomeTax - ideco, social, incomeTax, residentTax };
 }
 
-// 傷病手当金（標準報酬月額×2/3、非課税）と、休職中も払う社会保険料（雇用保険は0）
-export function sickNet(stdMonthly, age) {
-  if (!(stdMonthly > 0)) return { takeHome: 0, benefit: 0, social: 0 };
-  const s = SOCIAL;
-  const benefit = stdMonthly * (2 / 3) * 12;
-  const social = stdMonthly * 12 * (s.kenpo + s.kodomo + (kaigoAge(age) ? s.kaigo : 0)) + Math.min(stdMonthly, s.koseiCapMonthly) * 12 * s.kosei;
-  return { takeHome: benefit - social, benefit, social };
-}
-
 // 給料と年金を同じ年にもらうとき、別々に計算した税より増える分（万円/年）。
 // 給与所得と年金の雑所得を合計して、基礎控除などを1回だけ使う（住民税も同じ）。別々の計算は wageNet と pensionNet がしている
 export function combinedExtraTax({ gross, type, age, ideco = 0 }, pensionGrossAmount, opt = {}) {
