@@ -98,6 +98,15 @@ function wageDeduction(g) {
 // 給与所得（額面から給与所得控除を引いた額・万円/年）。国保の目安に使う
 export const wageIncome = (gross) => (gross > 0 ? Math.max(0, gross - wageDeduction(gross)) : 0);
 
+// 自営業の青色申告特別控除（万円）。75万円は令和9年分から（それより前の年は65万円まで）
+// 出典：国税庁の案内（令和9年分から適用） https://www.nta.go.jp/taxes/shiraberu/shinkoku/kojin_jigyo/0026007-003_02.pdf
+export const AOIRO = [0, 10, 65, 75];
+// 働いて得た所得（万円/年）。会社員・アルバイトは給与所得、自営業は「売上−経費」から青色申告特別控除を引いた額
+export function workIncome(gross, type, aoiro = 0, year = null) {
+  if (type !== '自営業') return wageIncome(gross);
+  return gross > 0 ? Math.max(0, gross - (year != null && year < 2027 ? Math.min(65, aoiro) : aoiro)) : 0;
+}
+
 // 国保の定額分（均等割・介護分、単身・万円/年）。市区町村ごとに違う仮の値で、東京都中央区の令和7年度の例
 // （医療分47,300円＋後期高齢者支援金分16,800円、40～64歳は介護分16,600円）。
 // 軽減：所得（給与所得＋年金の所得）が43万円以下は7割、43＋31万円以下は5割、43＋57万円以下は2割（令和8年度、単身）
@@ -116,13 +125,14 @@ export function kokuhoFlat(age, income) {
 }
 
 // 給料（額面・万円/年）の手取り。住民税は翌年に払うので takeHome には含めない
-export function wageNet(gross, age, type, ideco = 0, year = null) {
+// 自営業は gross に「売上−経費」を渡す
+export function wageNet(gross, age, type, ideco = 0, year = null, aoiro = 0) {
   if (!(gross > 0)) return { takeHome: 0, social: 0, incomeTax: 0, residentTax: 0 };
   const s = SOCIAL;
   const social = type === '会社員'
     ? gross * (s.kenpo + s.kodomo + s.koyo + (kaigoAge(age) ? s.kaigo : 0)) + Math.min(gross, s.koseiCapMonthly * 12) * s.kosei
-    : 0; // アルバイト・副業：国民年金・国保は生活費（取り崩し額）に含めてもらう
-  const income = Math.max(0, gross - wageDeduction(gross));
+    : 0; // アルバイト・副業、自営業：国民年金・国保は生活費（取り崩し額）に含めてもらう
+  const income = workIncome(gross, type, aoiro, year);
   // iDeCoの自己負担分は全額が所得控除（所得税・住民税が安くなる）。手取りからは掛金を引く
   const incomeTax = quickTax(Math.max(0, income - social - (year != null ? basicDeduction(income, year) : 62) - ideco)) * 1.021;
   const residentTax = income <= 45 ? 0 : Math.max(0, income - social - 43 - ideco) * 0.1 + 0.5;
@@ -131,11 +141,11 @@ export function wageNet(gross, age, type, ideco = 0, year = null) {
 
 // 給料と年金を同じ年にもらうとき、別々に計算した税より増える分（万円/年）。
 // 給与所得と年金の雑所得を合計して、基礎控除などを1回だけ使う（住民税も同じ）。別々の計算は wageNet と pensionNet がしている
-export function combinedExtraTax({ gross, type, age, ideco = 0 }, pensionGrossAmount, opt = {}) {
+export function combinedExtraTax({ gross, type, age, ideco = 0, aoiro = 0 }, pensionGrossAmount, opt = {}) {
   if (!(gross > 0) || !(pensionGrossAmount > 0)) return 0;
-  const w = wageNet(gross, age, type, ideco, opt.year ?? null);
+  const w = wageNet(gross, age, type, ideco, opt.year ?? null, aoiro);
   const p = pensionNet(pensionGrossAmount, age, opt);
-  const wIncome = wageIncome(gross);
+  const wIncome = workIncome(gross, type, aoiro, opt.year ?? null);
   const sum = (wIncome - w.social - ideco) + (p.misc - p.insurance);
   const combInc = quickTax(Math.max(0, sum - (opt.year != null ? basicDeduction(wIncome + p.misc, opt.year) : 62))) * 1.021;
   const combRes = wIncome + p.misc <= 45 ? 0 : Math.max(0, sum - 43) * 0.1 + 0.5;

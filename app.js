@@ -1,10 +1,10 @@
-import { buildCsv } from './engine/csv.js?v=202612261345';
-import { defaultInputs, validate, runMonteCarlo, pensionParts, stageBreaks, STAGE_TYPES, bandAt, mixRows, yenText, defaultPeriods } from './engine/simulate.js?v=202612261345';
-import { pensionGross } from './engine/pension.js?v=202612261345';
-import { wageNet } from './engine/tax.js?v=202612261345';
-import { parseNumber } from './engine/parse.js?v=202612261345';
-import { cleanSaved, sameInput, FIELD_IDS, NEW_FIELDS, slotKey, NAME_MAX } from './engine/saved.js?v=202612261345';
-import { SIMPLE_IDS, validateSimple, simpleToInputs, simpleToForm, formToSimple } from './engine/simple.js?v=202612261345';
+import { buildCsv } from './engine/csv.js?v=202612261354';
+import { defaultInputs, validate, runMonteCarlo, pensionParts, stageBreaks, STAGE_TYPES, isNonEmployee, bandAt, mixRows, yenText, defaultPeriods } from './engine/simulate.js?v=202612261354';
+import { pensionGross } from './engine/pension.js?v=202612261354';
+import { wageNet } from './engine/tax.js?v=202612261354';
+import { parseNumber } from './engine/parse.js?v=202612261354';
+import { cleanSaved, sameInput, FIELD_IDS, NEW_FIELDS, slotKey, NAME_MAX } from './engine/saved.js?v=202612261354';
+import { SIMPLE_IDS, validateSimple, simpleToInputs, simpleToForm, formToSimple } from './engine/simple.js?v=202612261354';
 
 const $ = (id) => document.getElementById(id);
 const num = (id) => parseNumber($(id).value) ?? NaN;
@@ -14,7 +14,7 @@ const pct = (id) => num(id) / 100;
 // 時期の行（最大5つ）
 const NUM = ['①', '②', '③', '④', '⑤'];
 // 表示だけ短くする（中の値 'アルバイト・副業' は保存データとの互換のため変えない）
-const TYPE_LABEL = { '会社員': '会社員', 'アルバイト・副業': 'アルバイト', '無職': '無職' };
+const TYPE_LABEL = { '会社員': '会社員', 'アルバイト・副業': 'アルバイト', '自営業': '自営業', '無職': '無職' };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const m1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
 
@@ -39,12 +39,20 @@ function addStageRow(s = { type: '会社員', until: '', method: 'amount', livin
     el('option', { value: '0', textContent: '全額免除' }));
   pay.value = String(s.pay ?? 1);
   method.addEventListener('change', showNext);
+  const aoiro = el('select', { className: 'aoiro' },
+    el('option', { value: '0', textContent: 'なし' }),
+    el('option', { value: '10', textContent: '10万円' }),
+    el('option', { value: '65', textContent: '65万円' }),
+    el('option', { value: '75', textContent: '75万円' }));
+  aoiro.value = String(s.aoiro ?? 0);
+  aoiro.addEventListener('change', showNext);
   const row = el('div', { className: 'stage' },
     el('div', { className: 'st-head' }, el('b'), type, del),
     el('div', { className: 'st-body' },
       el('span', { className: 'until-wrap' }, el('i', { className: 'until-label', textContent: '～何歳まで' }), el('input', { className: 'until', inputMode: 'numeric', value: s.until }), el('i', { textContent: '歳' })),
       el('span', { className: 'until-fixed' }, el('i', { className: 'until-label', textContent: '～何歳まで' }), el('b', { textContent: '100' }), el('i', { textContent: '歳' })),
-      el('span', { className: 'amt-wrap' }, el('i', { textContent: '年収（額面）' }), el('input', { className: 'amt', inputMode: 'decimal', value: s.gross ?? '' }), el('i', { textContent: '万円/年' })),
+      el('span', { className: 'amt-wrap' }, el('i', { className: 'amt-label', textContent: '年収（額面）' }), el('input', { className: 'amt', inputMode: 'decimal', value: s.gross ?? '' }), el('i', { textContent: '万円/年' })),
+      el('span', { className: 'aoiro-wrap' }, el('i', {}, '青色申告の控除', el('small', { className: 'aside', textContent: '（複式簿記とe-Taxで65万円。75万円は2027年分から、電子帳簿などの条件つき）' })), aoiro),
       el('span', { className: 'method-wrap' }, el('i', {}, '取り崩し方', el('small', { className: 'aside', textContent: '（足りない分を資産から取り崩す）' })), method),
       el('span', { className: 'living-wrap' }, el('i', { textContent: '使う額' }), el('input', { className: 'living', inputMode: 'decimal', value: s.living ?? '' }), el('i', { textContent: '万円/月' })),
       el('span', { className: 'pay-wrap' }, el('i', {}, '国民年金の納付', el('small', { className: 'aside', textContent: '（60歳まで。免除すると年金が減る。定額法は保険料を「使う額」に含める）' })), pay),
@@ -92,6 +100,7 @@ function renumber() {
     r.querySelector('.rate').setAttribute('aria-label', `${NUM[k]}の取り崩し率（%/年）`);
     r.querySelector('.pay').setAttribute('aria-label', `${NUM[k]}の国民年金の納付`);
     r.querySelector('.ins').setAttribute('aria-label', `${NUM[k]}の国民健康保険料など（万円/月）`);
+    r.querySelector('.aoiro').setAttribute('aria-label', `${NUM[k]}の青色申告の控除`);
     r.querySelector('.invest').setAttribute('aria-label', `${NUM[k]}の投資（万円/月）`);
     r.querySelector('.del').setAttribute('aria-label', `${NUM[k]}を消す`);
     r.querySelector('.del').disabled = rows.length <= 1;
@@ -124,13 +133,15 @@ function showNext() {
     // その時期の始まりの年齢（直前の時期の終わりの次の年齢）を前に付ける
     for (const l of r.querySelectorAll('.until-label')) l.textContent = `${Number.isInteger(from) ? from : '〇'}歳～何歳まで`;
     r.querySelector('.amt-wrap').hidden = type === '無職';
+    r.querySelector('.amt-label').textContent = type === '自営業' ? '売上 − 経費' : '年収（額面）';
+    r.querySelector('.aoiro-wrap').hidden = type !== '自営業';
     if (type === '無職') { take = '→ 収入なし（前の年の住民税は別に引きます）'; takeMonthly = 0; }
     else if (Number.isFinite(a) && a >= 0) {
       const now = parseNumber($('age').value);
       const year = new Date().getFullYear() + (Number.isInteger(now) ? Math.max(0, age - now) : 0); // その時期が始まる年の基礎控除を使う
-      const x = wageNet(a, age, type, idecoNow(type, age), year);
+      const x = wageNet(a, age, type, idecoNow(type, age), year, Number(r.querySelector('.aoiro').value));
       takeMonthly = (x.takeHome - x.residentTax) / 12;
-      take = `→ 手取り 約${m1(takeMonthly)}万円/月（税金・社会保険料を引いた目安）`;
+      take = `→ 手取り 約${m1(takeMonthly)}万円/月（${type === '自営業' ? '税金を引いた目安。国民年金・国保は引いていません' : '税金・社会保険料を引いた目安'}）`;
     }
     r.querySelector('.st-take').textContent = take;
     // 手取り − 使う額 − 投資 ＝ 余り（預金扱い）／不足（資産から取り崩し）
@@ -140,8 +151,8 @@ function showNext() {
       : '（足りない分を資産から取り崩す）';
     r.querySelector('.living-wrap').hidden = byRate;
     r.querySelector('.rate-wrap').hidden = !byRate;
-    r.querySelector('.pay-wrap').hidden = !(type === '無職' || type === 'アルバイト・副業');
-    r.querySelector('.ins-wrap').hidden = !(byRate && (type === '無職' || type === 'アルバイト・副業'));
+    r.querySelector('.pay-wrap').hidden = !isNonEmployee({ type });
+    r.querySelector('.ins-wrap').hidden = !(byRate && isNonEmployee({ type }));
     const living = parseNumber(r.querySelector('.living').value);
     const inv = parseNumber(r.querySelector('.invest').value) ?? 0;
     const rate = parseNumber(r.querySelector('.rate').value);
@@ -182,12 +193,13 @@ const readStages = () => {
       : { type, until, method, living: parseNumber(r.querySelector('.living').value) ?? NaN, invest };
     s.pay = Number(r.querySelector('.pay').value);
     if (type !== '無職') s.gross = parseNumber(r.querySelector('.amt').value) ?? NaN;
+    if (type === '自営業') s.aoiro = Number(r.querySelector('.aoiro').value);
     return s;
   });
 };
 
 // ── 入力値の保存・呼び出し（この端末のブラウザの中だけ。押したときだけ保存） ──
-const STAGE_INPUTS = { until: '.until', amt: '.amt', living: '.living', rate: '.rate', ins: '.ins', invest: '.invest', pay: '.pay' };
+const STAGE_INPUTS = { until: '.until', amt: '.amt', living: '.living', rate: '.rate', ins: '.ins', invest: '.invest', pay: '.pay', aoiro: '.aoiro' };
 
 function collectForm() {
   const fields = {};
@@ -212,6 +224,7 @@ function applyForm(c) {
     const r = $('stages').lastElementChild;
     for (const [k, sel] of Object.entries(STAGE_INPUTS)) r.querySelector(sel).value = s[k];
     if (!['1', '0.5', '0'].includes(r.querySelector('.pay').value)) r.querySelector('.pay').value = '1'; // 古い保存データには無い
+    if (r.querySelector('.aoiro').selectedIndex < 0) r.querySelector('.aoiro').value = '0'; // 同上
   }
   renumber();
   updateEstimate(); updateMix(); openFilled();

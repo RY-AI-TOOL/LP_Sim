@@ -1,5 +1,5 @@
 // 入力値の保存・呼び出し用：ブラウザに残した値を、画面に入れる前にきれいにする（壊れた物・知らない項目は捨てる）
-import { STAGE_TYPES } from './simulate.js?v=202612261345';
+import { STAGE_TYPES } from './simulate.js?v=202612261354';
 
 export const SAVE_KEY = 'shisan-simulation-v1';
 export const SLOTS = 3;
@@ -14,7 +14,7 @@ export const FIELD_IDS = ['age', 'assets', 'income', 'years', 'penStart', 'stock
 // 12/21に足した欄（株以外の資産・保険）。古い保存データには無いので、呼び出すときは初期値に戻す
 export const NEW_FIELDS = ['cash', 'bondAmt', 'bondYield', 'gold', 'goldYield', 'crypto', 'cryptoYield', 'ins1Age', 'ins1Amt', 'ins2Age', 'ins2Amt', 'ins3Age', 'ins3Amt'];
 
-const STAGE_KEYS = ['until', 'amt', 'living', 'rate', 'ins', 'invest', 'pay'];
+const STAGE_KEYS = ['until', 'amt', 'living', 'rate', 'ins', 'invest', 'pay', 'aoiro'];
 const NUMERIC = /^[0-9０-９.．,，\- ]*$/; // 数字と小数点・コンマ・マイナスだけ
 
 const num = (v) => {

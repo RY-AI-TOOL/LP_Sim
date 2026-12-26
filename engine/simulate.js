@@ -1,7 +1,7 @@
 // 資産の推移の計算（単位：万円、今の物価）。LP Sim の取り崩しシートと同じ順番で1年ずつ計算する。
-import { pensionNet, retirementLumpNet, retirementDeductionAfter, overlapYears, wageNet, wageIncome, KOKUHO_RATE, kokuhoFlat, combinedExtraTax } from './tax.js?v=202612261345';
-import { pensionGross, pensionGrossParts, zaishokuKosei, estimatePension65, KISO_FULL_2026 } from './pension.js?v=202612261345';
-import { makeRng, normal } from './rng.js?v=202612261345';
+import { pensionNet, retirementLumpNet, retirementDeductionAfter, overlapYears, wageNet, workIncome, AOIRO, KOKUHO_RATE, kokuhoFlat, combinedExtraTax } from './tax.js?v=202612261354';
+import { pensionGross, pensionGrossParts, zaishokuKosei, estimatePension65, KISO_FULL_2026 } from './pension.js?v=202612261354';
+import { makeRng, normal } from './rng.js?v=202612261354';
 
 export const SALE_TAX = 0.20315; // 売るときの税金（全部の利益に課税＝厳しめ）
 export const SIGMA_STOCK = 0.18; // 株100%の年の振れ幅（仮定）
@@ -50,7 +50,8 @@ export function pensionParts(inputs) {
 // 国民年金の納付の割合（1＝全額納付、0.5＝半額免除、0＝全額免除）と、基礎年金に反映される割合
 // 出典：日本年金機構「国民年金保険料の免除制度・納付猶予制度」（全額免除は8分の4、半額免除は8分の6）
 export const PAY_FACTOR = { 1: 1, 0.5: 6 / 8, 0: 4 / 8 };
-const isNonEmployee = (s) => s?.type === '無職' || s?.type === 'アルバイト・副業';
+// 国民年金・国保を自分で払う働き方
+export const isNonEmployee = (s) => ['無職', 'アルバイト・副業', '自営業'].includes(s?.type);
 
 // 今の年齢から60歳までの免除で、基礎年金（40年加入で満額）が減る割合。今より前の期間は全額納付とみなす
 export function exemptionLoss(inputs) {
@@ -106,13 +107,13 @@ const taxYear = (inputs, age) => (inputs.taxByYear ? inputs.startYear + age - in
 
 // その年の段階の手取り（万円/年）と、翌年に払う住民税
 // net（万円/月）があればそのまま使う（テストでExcelと比べるため）
-// wageIncome：給与所得（翌年の国保の目安に使う）
+// wageIncome：給与所得・自営業の所得（翌年の国保の目安に使う）
 // year：西暦を渡すと、その年分の基礎控除を使う
 export function stageCash(stage, age, ideco = 0, year = null) {
   if (!stage || stage.type === '無職') return { cash: 0, resident: 0, wageIncome: 0 };
   if (stage.net != null) return { cash: stage.net * 12, resident: 0, wageIncome: 0 };
-  const w = wageNet(stage.gross, age, stage.type, ideco, year);
-  return { cash: w.takeHome, resident: w.residentTax, wageIncome: wageIncome(stage.gross) };
+  const w = wageNet(stage.gross, age, stage.type, ideco, year, stage.aoiro ?? 0);
+  return { cash: w.takeHome, resident: w.residentTax, wageIncome: workIncome(stage.gross, stage.type, stage.aoiro ?? 0, year) };
 }
 
 // 国民年金保険料（令和8年度 月17,920円）を年額（万円）に
@@ -237,7 +238,7 @@ export function simulatePath(inputs, z, e = null) {
     }
 
     // 年金：会社員で働いていると在職老齢年金で厚生年金が減り（総報酬月額相当額は年収÷12）、
-    // 給料（会社員・アルバイト）と同じ年にもらうと税は合計して計算する
+    // 給料など（会社員・アルバイト・自営業）と同じ年にもらうと税は合計して計算する
     const pp = pensionGrossParts(age, pen);
     if (employee && stage.gross > 0 && pp.kosei > 0) pp.kosei = zaishokuKosei(pp.kosei / 12, stage.gross / 12) * 12;
     // DCの年金：残高を残りの年数で割って受け取る（公的年金と合わせて雑所得）。残りはDCの中で運用を続ける
@@ -247,14 +248,14 @@ export function simulatePath(inputs, z, e = null) {
       if (broke) { broke = false; cash += insGot; }
     }
     const pgross = pp.kiso + pp.kosei + dcPay;
-    const taxedStage = stage && (stage.type === '会社員' || stage.type === 'アルバイト・副業') && stage.gross > 0;
+    const taxedStage = stage && stage.type !== '無職' && stage.gross > 0;
     // 医療の保険料を年金から引かない時期：会社員（75歳未満は会社の健康保険）と、定率法で保険料を自分で入れた時期（入れた額を合計とみなす）
     const popt = { medical: !((employee && age < 75) || (stage?.method === 'rate' && stage.ins != null)) };
     popt.year = taxYear(inputs, age); // その年分の基礎控除を使う
     // 公的年金がまだない年は、定額の介護・後期高齢者の保険料をDCの年金から引かない（DCの受け取り方に関係なくかかるため）
     if (dcPay > 0 && !(pgross - dcPay > 0)) { popt.kaigo = 0; popt.kouki = 0; }
     const pnet = pensionNet(pgross, age, popt);
-    const extraTax = (g) => (taxedStage ? combinedExtraTax({ gross: stage.gross, type: stage.type, age, ideco: idecoAt(age, stage) }, g, popt) : 0);
+    const extraTax = (g) => (taxedStage ? combinedExtraTax({ gross: stage.gross, type: stage.type, aoiro: stage.aoiro ?? 0, age, ideco: idecoAt(age, stage) }, g, popt) : 0);
     const pensionCash = pnet.net - extraTax(pgross);
     row.dcAnn = dcPay; row.pension = pgross - dcPay; row.burden += pgross - pensionCash;
     detail.push(row);
@@ -264,10 +265,10 @@ export function simulatePath(inputs, z, e = null) {
     prevResident = sc.resident;
     const lastYearIncome = prevWageIncome; prevWageIncome = sc.wageIncome;
     const byRate = stage?.method === 'rate';
-    // 定率法の保険料：国民年金（60歳未満・無職とアルバイトの間）と国保など
+    // 定率法の保険料：国民年金（60歳未満・無職・アルバイト・自営業の間）と国保など
     let ins = 0;
     if (byRate) {
-      const nonEmployee = stage.type === 'アルバイト・副業' || stage.type === '無職';
+      const nonEmployee = isNonEmployee(stage);
       // 国保などは、空欄なら目安を入れる（前の年の給与所得×料率＋均等割などの定額分。どちらも市区町村で違う仮の値）。
       // 均等割の軽減は、給与所得と年金の所得（65歳以上は15万円を引く）の合計で決める
       const kokuho = stage.ins != null ? stage.ins * 12
@@ -385,7 +386,7 @@ const LABELS = {
   'market.stock': '株の利回り', 'market.bondShare': '守りの債券比率', 'market.bond': '債券の利回り', 'market.inflation': '想定インフレ率',
 };
 
-export const STAGE_TYPES = ['会社員', 'アルバイト・副業', '無職'];
+export const STAGE_TYPES = ['会社員', 'アルバイト・副業', '自営業', '無職'];
 const NUM = ['①', '②', '③', '④', '⑤'];
 
 // 働き方の段階と、守りの債券を入れ始める年齢のチェック
@@ -409,7 +410,8 @@ function validateStages(inputs) {
     } else if (s.living !== undefined && (!Number.isFinite(s.living) || s.living < 0)) errs.push(`${n}の使う額を0以上の数字で入れてください`);
     if (s.invest !== undefined && (!Number.isFinite(s.invest) || s.invest < 0)) errs.push(`${n}の投資を0以上の数字で入れてください`);
     if (s.type === '無職' && s.net == null) return; // 無職は収入の欄なし
-    const [v, what] = s.net != null ? [s.net, '手取り'] : [s.gross, '年収'];
+    const [v, what] = s.net != null ? [s.net, '手取り'] : [s.gross, s.type === '自営業' ? '売上−経費' : '年収'];
+    if (s.type === '自営業' && s.aoiro != null && !AOIRO.includes(s.aoiro)) errs.push(`${n}の青色申告の控除を選んでください`);
     if (!Number.isFinite(v) || v < 0) errs.push(`${n}の${what}を0以上の数字で入れてください`);
   });
   if (st.length && st.every((s) => s.living !== undefined || s.method === 'rate') && st[st.length - 1].until !== 100) errs.push('最後の時期は100歳までにしてください');

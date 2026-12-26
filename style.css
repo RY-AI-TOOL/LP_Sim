@@ -82,7 +82,7 @@ button { display: block; width: 100%; padding: 14px; font-size: 1.1rem; font-wei
 .st-flow.short { color: #b3261e; }
 .until-fixed b { text-align: right; padding-right: 9px; }
 .chart-tip b.sub { margin-top: 6px; }
-.st-body .method, .st-body .pay { grid-column: 2 / 4; width: 100%; font-size: .9rem; padding: 6px 4px; }
+.st-body .method, .st-body .pay, .st-body .aoiro { grid-column: 2 / 4; width: 100%; font-size: .9rem; padding: 6px 4px; }
 .st-body small.aside { font-size: .7rem; color: #777; }
 /* 保存・呼び出しのボタン、未入力の欄の色 */
 .save-row { display: flex; gap: 8px; }
